@@ -32,6 +32,8 @@ import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { resolveRecipientReference } from '../../tab-reference/copied-tab-reference'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
+import { loadFactoryBrief } from '../../factory/factory-brief'
+import { escapeTerminalControlCharacters } from '../../../shared/terminal/output/terminal-control-character-escape'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
@@ -40,6 +42,15 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
     // it came from.
     const wakeNote = await readWorkerStartWakeNote(client)
     await refuseAgentServerRoute('worker-start', ctx)
+    const workflow = getPresentNonBlankStringFlag(flags, 'factory-workflow')
+    const rawSpec = await readTextOrFileFlag(flags, cwd, 'spec', Boolean(workflow))
+    const factory = workflow ? await loadFactoryBrief(cwd, workflow, rawSpec ?? '') : undefined
+    const spec = factory?.brief ?? rawSpec
+    if (factory) {
+      process.stderr.write(
+        `Factory workflow source (caller filesystem): ${escapeTerminalControlCharacters(factory.sourcePath)}\n`
+      )
+    }
     const terminalFlag = getPresentStringFlag(flags, 'terminal')
     const model = getOptionalStringFlag(flags, 'model')
     const effort = getOptionalStringFlag(flags, 'effort')
@@ -57,7 +68,6 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       }
     }
     const task = getPresentNonBlankStringFlag(flags, 'task')
-    const spec = await readTextOrFileFlag(flags, cwd, 'spec', false)
     const taskTitle = getOptionalStringFlag(flags, 'task-title')
     const deps = getPresentNonBlankStringFlag(flags, 'deps')
     // An empty --parent must fail: a dropped parent silently starts a root worker.
