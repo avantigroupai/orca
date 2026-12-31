@@ -21,6 +21,8 @@ import {
   getCoordinatorApprovalsTitle
 } from './coordinator-approvals-copy'
 import { useTranslate } from '../../../i18n/use-translate'
+import { CrossProviderFallbackSettings } from './CrossProviderFallbackSettings'
+import type { CrossProviderFallbackProvider } from '../../../../../shared/orchestration/cross-provider-fallback/cross-provider-fallback'
 
 type OrchestrationHostWorkerSettingsProps = {
   hostScope: SettingsHostScope
@@ -52,6 +54,10 @@ export function OrchestrationHostWorkerSettings({
     ...host,
     settingKey: 'orchestrationCoordinatorApprovalsEnabled'
   })
+  const fallback = useHostSetting({
+    ...host,
+    settingKey: 'crossProviderFallbackChain'
+  })
   const updateNote = getHostSettingUnsupportedNote(hostLabel, t)
   const loadFailedNote = t(
     'components.settings.hostScope.loadFailed',
@@ -66,6 +72,7 @@ export function OrchestrationHostWorkerSettings({
   const depthState = depth.readOnly ? 'read-only' : depth.setting.state
   const autoReleaseState = autoRelease.readOnly ? 'read-only' : autoRelease.setting.state
   const approvalsState = approvals.readOnly ? 'read-only' : approvals.setting.state
+  const fallbackState = fallback.readOnly ? 'read-only' : fallback.setting.state
   return (
     <>
       <NumberField
@@ -100,6 +107,13 @@ export function OrchestrationHostWorkerSettings({
             void approvals.update(!approvals.setting.value)
           }
         }}
+      />
+      <CrossProviderFallbackSettings
+        chain={'value' in fallback.setting ? fallback.setting.value : []}
+        disabled={fallbackState !== 'ready' || !hostScope.available}
+        onChange={(crossProviderFallbackChain: CrossProviderFallbackProvider[]) =>
+          void fallback.update(crossProviderFallbackChain)
+        }
       />
     </>
   )

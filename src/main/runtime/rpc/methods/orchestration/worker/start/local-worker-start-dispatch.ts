@@ -13,6 +13,7 @@ import { qualifyLiveWorkerFollowUp } from './admission/worker-start-authority'
 import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placement'
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
+import type { CrossProviderFailoverEvent } from '../../../../../../../shared/orchestration/cross-provider-fallback/cross-provider-fallback'
 
 export function createLocalWorkerStartDispatch(
   {
@@ -37,7 +38,8 @@ export function createLocalWorkerStartDispatch(
     resolvedWorktreeId,
     repoSelector,
     agent,
-    launchReceipt
+    launchReceipt,
+    failover
   }: {
     params: WorkerStartInput
     requestedWorktree: string
@@ -47,6 +49,7 @@ export function createLocalWorkerStartDispatch(
     repoSelector: string | undefined
     agent: TuiAgent | undefined
     launchReceipt: OrchestrationWorkerLaunchReceipt
+    failover?: CrossProviderFailoverEvent
   }
 ) {
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
@@ -103,6 +106,7 @@ export function createLocalWorkerStartDispatch(
         )
       : launchReceipt,
     timeoutMs: params.timeoutMs ?? 60_000,
+    ...(failover ? { crossProviderFailover: failover } : {}),
     setup: createsWorktree ? (params.setup ?? 'run') : 'not_applicable',
     setupSource: createsWorktree
       ? params.setup

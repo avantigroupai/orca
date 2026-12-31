@@ -43,7 +43,7 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
   const recordStart = await prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
-  const params = terminal ? { ...args.params, terminal: terminal.address } : args.params
+  let params = terminal ? { ...args.params, terminal: terminal.address } : args.params
   const chat = terminal ? chatAssigneeOf(terminal) : null
   const requestedWorktree =
     params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
@@ -69,6 +69,7 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
         ? { repo: (await creationTargetFor(coordinatorWorktreeId)).repoSelector }
         : { worktree: existingWorktree }
   })
+  params = resolvedLaunch.params
   const { agent } = resolvedLaunch
   const creationTarget = createsWorktree
     ? await creationTargetFor(coordinatorWorktreeId)
@@ -110,7 +111,8 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
     resolvedWorktreeId: resolvedWorktree?.id,
     repoSelector: creationTarget?.repoSelector,
     agent,
-    launchReceipt: launch.receipt
+    launchReceipt: launch.receipt,
+    failover: resolvedLaunch.failover
   })
   releaseRetriedWorkerTerminal(runtime, db, params)
   const task = started.task

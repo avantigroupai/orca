@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cross-provider fallback</title>
+  <style>
+    :root { color-scheme: light; --ink: #1b1a19; --muted: #5c5854; --line: #e4e2de; --paper: #f6f5f1; --card: #fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 ui-sans-serif, system-ui, sans-serif; }
+    main { width: 100%; max-width: 100%; padding: 28px 24px 48px; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .lede { margin: 8px 0 0; color: var(--muted); font-size: 14px; max-width: 100%; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr); gap: 24px; margin-top: 24px; align-items: start; }
+    .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+    li { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .idx { width: 1.5rem; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+    .name { min-width: 0; flex: 1; }
+    .tools { display: flex; gap: 6px; }
+    button, select { font: inherit; color: inherit; }
+    button { appearance: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-width: 36px; min-height: 36px; padding: 0 10px; }
+    button:disabled { opacity: 0.4; }
+    label { display: block; margin-top: 16px; color: var(--muted); font-size: 13px; }
+    select {
+      display: block; width: 100%; max-width: 100%; margin-top: 6px; height: 40px;
+      -webkit-appearance: none; appearance: none; background-color: var(--card);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%238a8f98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 12px;
+      border: 1px solid var(--line); border-radius: 8px; padding: 0 40px 0 12px;
+    }
+    .add { margin-top: 12px; }
+    .status { margin-top: 16px; }
+    .status p { margin: 6px 0 0; overflow-wrap: anywhere; }
+    .meta { color: var(--muted); font-size: 13px; }
+    svg { display: block; }
+    @media (max-width: 800px) {
+      main { padding: 20px 16px 40px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Cross-provider fallback</h1>
+    <p class="lede">When a provider hits a quota, weekly limit, or rate limit, Orca continues the same task on the next provider in this order.</p>
+    <div class="layout">
+      <section class="card" aria-labelledby="chain-title">
+        <h2 id="chain-title">Fallback chain</h2>
+        <ol>
+          <li><span class="idx">1</span><span class="name">Claude</span><span class="tools"><button type="button" aria-label="Move Claude earlier" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" aria-label="Move Claude later"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" aria-label="Remove Claude"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></li>
+          <li><span class="idx">2</span><span class="name">Grok</span><span class="tools"><button type="button" aria-label="Move Grok earlier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" aria-label="Move Grok later"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" aria-label="Remove Grok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></li>
+          <li><span class="idx">3</span><span class="name">Codex</span><span class="tools"><button type="button" aria-label="Move Codex earlier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" aria-label="Move Codex later"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" aria-label="Remove Codex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></li>
+          <li><span class="idx">4</span><span class="name">Antigravity</span><span class="tools"><button type="button" aria-label="Move Antigravity earlier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" aria-label="Move Antigravity later" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" aria-label="Remove Antigravity"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></li>
+        </ol>
+        <label for="add-provider">Add a provider
+          <select id="add-provider" name="provider">
+            <option>Gemini</option>
+            <option>Cursor</option>
+            <option>Kimi</option>
+            <option>GitHub Copilot</option>
+          </select>
+        </label>
+        <button class="add" type="button">Add</button>
+      </section>
+      <section class="card" role="status" aria-label="Failover status">
+        <h2>Failover status</h2>
+        <p>Claude's plan ran out (weekly limit), so Grok took over.</p>
+        <p class="meta">weekly-limit · attempt 2 of 4</p>
+        <p class="meta">The dispatch keeps the same brief. The handover is stored on the worker start record.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

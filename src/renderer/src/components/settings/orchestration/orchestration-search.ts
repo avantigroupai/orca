@@ -16,6 +16,11 @@ import {
   getCoordinatorApprovalsSearchKeywords,
   getCoordinatorApprovalsTitle
 } from './coordinator-approvals-copy'
+import {
+  getCrossProviderFallbackDescription,
+  getCrossProviderFallbackSearchKeywords,
+  getCrossProviderFallbackTitle
+} from './cross-provider-fallback-copy'
 
 type OrchestrationPaneSearchOptions = {
   includeLocalRuntimeSettings?: boolean
@@ -24,10 +29,12 @@ type OrchestrationPaneSearchOptions = {
 const NESTED_WORKER_DEPTH_SEARCH_ENTRY_ID = 'nested-worker-depth'
 const WORKER_AUTO_RELEASE_SEARCH_ENTRY_ID = 'worker-auto-release'
 const COORDINATOR_APPROVALS_SEARCH_ENTRY_ID = 'coordinator-approvals'
+const CROSS_PROVIDER_FALLBACK_SEARCH_ENTRY_ID = 'cross-provider-fallback'
 const LOCAL_RUNTIME_SEARCH_ENTRY_IDS: ReadonlySet<string | undefined> = new Set([
   NESTED_WORKER_DEPTH_SEARCH_ENTRY_ID,
   WORKER_AUTO_RELEASE_SEARCH_ENTRY_ID,
-  COORDINATOR_APPROVALS_SEARCH_ENTRY_ID
+  COORDINATOR_APPROVALS_SEARCH_ENTRY_ID,
+  CROSS_PROVIDER_FALLBACK_SEARCH_ENTRY_ID
 ])
 
 const getAllOrchestrationPaneSearchEntries = createLocalizedCatalog(() => [
@@ -114,6 +121,12 @@ const getAllOrchestrationPaneSearchEntries = createLocalizedCatalog(() => [
     title: getCoordinatorApprovalsTitle(),
     description: getCoordinatorApprovalsDescription(),
     keywords: getCoordinatorApprovalsSearchKeywords()
+  },
+  {
+    id: CROSS_PROVIDER_FALLBACK_SEARCH_ENTRY_ID,
+    title: getCrossProviderFallbackTitle(),
+    description: getCrossProviderFallbackDescription(),
+    keywords: getCrossProviderFallbackSearchKeywords()
   }
 ])
 

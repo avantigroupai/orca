@@ -15,6 +15,7 @@ import type { WorkerStartInput } from '../worker-start-input'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { OPENCODE_RESUME_PREFERENCES_REFUSAL } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
+import { applyCrossProviderFallbackToWorkerStart } from './worker-start-cross-provider-fallback'
 
 export async function probeWorkerOpenCodeModelLaunchSupport(
   runtime: OrcaRuntimeService,
@@ -39,9 +40,13 @@ export async function resolveLocalWorkerStartLaunch(args: {
   resolveTarget: () => Promise<{ repo?: string; worktree?: string }>
 }) {
   const { createsWorktree, existingWorktree, targetLabel, runtime, resolveTarget } = args
-  const launchParams = await refuseUnmatchedWorkerSelector(targetLabel, () =>
+  const configured = await refuseUnmatchedWorkerSelector(targetLabel, () =>
     resolveWorkerConfiguredAgentParams(runtime, args.params, resolveTarget)
   )
+  const fallback = await applyCrossProviderFallbackToWorkerStart(runtime, configured, {
+    reopensTerminal: args.reopensTerminal
+  })
+  const launchParams = fallback.params
   let openCodeModelLaunchSupported = false
   let probeDropWarning: string | undefined
   if (
@@ -80,7 +85,12 @@ export async function resolveLocalWorkerStartLaunch(args: {
     openCodeModelLaunchSupported
   })
   const warning = probeDropWarning ?? prepared.launch.warning
-  return { ...prepared, ...(warning ? { warning } : {}) }
+  return {
+    ...prepared,
+    params: launchParams,
+    ...(fallback.failover ? { failover: fallback.failover } : {}),
+    ...(warning ? { warning } : {})
+  }
 }
 
 export async function prepareFederationWorkerLaunchOnHost(
