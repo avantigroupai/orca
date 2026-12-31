@@ -13,6 +13,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Agent Discovery:',
   '  agent-context             Print the machine-readable command schema for agents',
+  '  warnings init|check|status  Warn when a workflow run crosses time or cost limits',
   '',
   'References:',
   "  reference list            List a workspace's linked reviews and issues",
