@@ -1,13 +1,21 @@
 import { compileFactoryBrief } from '../../shared/orchestration/factory/workflow-recipe'
-import { isWorkerStartTaskSpecTooLarge } from '../../shared/orchestration/workers/orchestration-worker-start-prompt-budget'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { loadFactoryRecipe } from './factory-files'
+import { assertFactoryBriefBudget } from './factory-prompt-budget'
 
 export async function readFactoryBrief(
   cwd: string,
   workflowId: string,
   spec: string
 ): Promise<string> {
+  return (await loadFactoryBrief(cwd, workflowId, spec)).brief
+}
+
+export async function loadFactoryBrief(
+  cwd: string,
+  workflowId: string,
+  spec: string
+): Promise<{ brief: string; sourcePath: string }> {
   if (!spec.trim()) {
     throw new RuntimeClientError(
       'invalid_argument',
@@ -16,11 +24,6 @@ export async function readFactoryBrief(
   }
   const recipe = await loadFactoryRecipe(cwd, workflowId)
   const brief = compileFactoryBrief(recipe, spec)
-  if (await isWorkerStartTaskSpecTooLarge(brief)) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      'The compiled factory brief exceeds the worker-start prompt budget. Shorten the task, role pages, or workflow.'
-    )
-  }
-  return brief
+  await assertFactoryBriefBudget(brief)
+  return { brief, sourcePath: recipe.sourcePath }
 }

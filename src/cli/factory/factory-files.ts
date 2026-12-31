@@ -1,13 +1,16 @@
-import { lstat, mkdir, open, readdir, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, readdir, realpath, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
 import { join } from 'node:path'
 import {
   FACTORY_ID,
+  compileFactoryBrief,
   factoryManifestSchema,
   workflowRecipeSchema,
   type FactoryRecipe
 } from '../../shared/orchestration/factory/workflow-recipe'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { FACTORY_TEMPLATE } from './factory-template'
+import { assertFactoryBriefBudget } from './factory-prompt-budget'
 
 const MAX_FILE_BYTES = 64 * 1024
 const MAX_ROLES = 50
@@ -39,18 +42,35 @@ async function factoryRoot(cwd: string, create = false): Promise<string> {
   return root
 }
 
-async function readText(path: string): Promise<string> {
+async function regularFile(path: string) {
   const stat = await lstat(path)
   if (!stat.isFile() || stat.isSymbolicLink()) {
     invalid(`Expected a regular file, not a link: ${path}`)
   }
+  return stat
+}
+
+async function readText(path: string): Promise<string> {
+  const stat = await regularFile(path)
   if (stat.size > MAX_FILE_BYTES) {
     invalid(`Factory file exceeds 64 KiB: ${path}`)
   }
-  const file = await open(path, 'r')
+  const noFollow = process.platform === 'win32' ? 0 : (constants.O_NOFOLLOW ?? 0)
+  const file = await open(path, constants.O_RDONLY | noFollow)
   try {
+    const opened = await file.stat()
+    if (!opened.isFile()) {
+      invalid(`Expected a regular file: ${path}`)
+    }
     const bytes = Buffer.alloc(MAX_FILE_BYTES + 1)
-    const { bytesRead } = await file.read(bytes, 0, bytes.length, 0)
+    let bytesRead = 0
+    while (bytesRead < bytes.length) {
+      const read = await file.read(bytes, bytesRead, bytes.length - bytesRead, bytesRead)
+      if (read.bytesRead === 0) {
+        break
+      }
+      bytesRead += read.bytesRead
+    }
     if (bytesRead > MAX_FILE_BYTES) {
       invalid(`Factory file exceeds 64 KiB: ${path}`)
     }
@@ -84,6 +104,7 @@ export async function initializeFactory(
       if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) {
         throw error
       }
+      await regularFile(join(root, relative))
       preserved.push(`${FACTORY_DIRECTORY}/${relative}`)
     }
   }
@@ -123,7 +144,13 @@ export async function loadFactoryRecipe(cwd: string, workflowId: string): Promis
     }
     roles[role] = body
   }
-  return { name: manifest.data.name, workflowId, workflow: parsed.data, roles }
+  return {
+    name: manifest.data.name,
+    workflowId,
+    sourcePath: await realpath(path),
+    workflow: parsed.data,
+    roles
+  }
 }
 
 export async function checkFactory(cwd: string): Promise<FactoryRecipe[]> {
@@ -136,7 +163,9 @@ export async function checkFactory(cwd: string): Promise<FactoryRecipe[]> {
   }
   const recipes: FactoryRecipe[] = []
   for (const name of workflows) {
-    recipes.push(await loadFactoryRecipe(cwd, name.slice(0, -5)))
+    const recipe = await loadFactoryRecipe(cwd, name.slice(0, -5))
+    await assertFactoryBriefBudget(compileFactoryBrief(recipe, ''))
+    recipes.push(recipe)
   }
   return recipes
 }

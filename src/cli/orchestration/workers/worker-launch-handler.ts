@@ -32,24 +32,25 @@ import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { resolveRecipientReference } from '../../tab-reference/copied-tab-reference'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
-import { readFactoryBrief } from '../../factory/factory-brief'
+import { loadFactoryBrief } from '../../factory/factory-brief'
+import { escapeTerminalControlCharacters } from '../../../shared/terminal/output/terminal-control-character-escape'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
     const { flags, client, cwd, json } = ctx
-    const workflow = getPresentNonBlankStringFlag(flags, 'factory-workflow')
-    if (workflow && (flags.has('task') || flags.has('retry-request') || flags.has('retry-of'))) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        '--factory-workflow needs a new --spec or --spec-file; retries replay the original compiled brief.'
-      )
-    }
-    const rawSpec = await readTextOrFileFlag(flags, cwd, 'spec', Boolean(workflow))
-    const spec = workflow ? await readFactoryBrief(cwd, workflow, rawSpec ?? '') : rawSpec
     // Read first, while the starting turn still runs, so a later turn this start wakes is told where
     // it came from.
     const wakeNote = await readWorkerStartWakeNote(client)
     await refuseAgentServerRoute('worker-start', ctx)
+    const workflow = getPresentNonBlankStringFlag(flags, 'factory-workflow')
+    const rawSpec = await readTextOrFileFlag(flags, cwd, 'spec', Boolean(workflow))
+    const factory = workflow ? await loadFactoryBrief(cwd, workflow, rawSpec ?? '') : undefined
+    const spec = factory?.brief ?? rawSpec
+    if (factory) {
+      process.stderr.write(
+        `Factory workflow source (caller filesystem): ${escapeTerminalControlCharacters(factory.sourcePath)}\n`
+      )
+    }
     const terminalFlag = getPresentStringFlag(flags, 'terminal')
     const model = getOptionalStringFlag(flags, 'model')
     const effort = getOptionalStringFlag(flags, 'effort')

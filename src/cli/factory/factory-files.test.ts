@@ -1,8 +1,11 @@
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { workflowRecipeSchema } from '../../shared/orchestration/factory/workflow-recipe'
+import {
+  workflowRecipeSchema,
+  type WorkflowRecipe
+} from '../../shared/orchestration/factory/workflow-recipe'
 import { checkFactory, initializeFactory, loadFactoryRecipe } from './factory-files'
 import { readFactoryBrief } from './factory-brief'
 
@@ -44,6 +47,13 @@ describe('repository factory persistence and compilation', () => {
     expect(brief).toContain('Next: build, when actionable findings remain')
     expect(brief).toContain('Ask the person: Is this change ready to finish?')
     expect(brief).toContain('Never resolve your own approval request.')
+    expect(brief).toContain(
+      JSON.stringify(await realpath(join(cwd, '.orca/factory/workflows/feature.json')))
+    )
+    expect(brief.indexOf('BEGIN ORCA COORDINATION POLICY')).toBeGreaterThan(
+      brief.indexOf('### human-gate (person)')
+    )
+    expect(brief.endsWith('END ORCA COORDINATION POLICY')).toBe(true)
   })
 
   it('rejects malformed versions, missing roles, empty roles, and nonblank task omissions', async () => {
@@ -83,9 +93,41 @@ describe('repository factory persistence and compilation', () => {
       await rm(role)
       await symlink(target, role)
       await expect(loadFactoryRecipe(cwd, 'feature')).rejects.toThrow('not a link')
-      await initializeFactory(cwd)
+      await expect(initializeFactory(cwd)).rejects.toThrow('not a link')
       expect(await readFile(target, 'utf8')).toBe('outside instructions')
     }
+  )
+})
+
+it('refuses to preserve a directory in place of a factory file', async () => {
+  const cwd = await workspace()
+  await initializeFactory(cwd)
+  const role = join(cwd, '.orca/factory/roles/builder.md')
+  await rm(role)
+  await mkdir(role)
+  await expect(initializeFactory(cwd)).rejects.toThrow('Expected a regular file')
+})
+
+it('checks the combined prompt budget even when individual files fit', async () => {
+  const cwd = await workspace()
+  await initializeFactory(cwd)
+  const steps: WorkflowRecipe['steps'] = []
+  for (let index = 0; index < 20; index++) {
+    await writeFile(join(cwd, `.orca/factory/roles/role-${index}.md`), 'x'.repeat(62_000))
+    steps.push({
+      id: `step-${index}`,
+      role: `role-${index}`,
+      instructions: 'Do the work',
+      next: [{ to: index === 19 ? 'end' : `step-${index + 1}` }]
+    })
+  }
+  await writeFile(
+    join(cwd, '.orca/factory/workflows/feature.json'),
+    JSON.stringify({ version: 1, name: 'Large recipe', start: 'step-0', steps })
+  )
+  await expect(checkFactory(cwd)).rejects.toThrow('exceeds the worker-start prompt budget')
+  await expect(readFactoryBrief(cwd, 'feature', 'Task')).rejects.toThrow(
+    'exceeds the worker-start prompt budget'
   )
 })
 
@@ -114,7 +156,11 @@ describe('workflow graph validation', () => {
             { to: 'gate', when: 'clean' }
           ]
         }),
-        step('gate', 'end', { role: 'person', asks: 'Accept the result?' })
+        step('gate', 'end', {
+          role: 'person',
+          asks: 'Accept the result?',
+          next: [{ to: 'end', when: 'the person accepts' }]
+        })
       ])
     )
     expect(result.success).toBe(true)
@@ -128,6 +174,11 @@ describe('workflow graph validation', () => {
     ['unreachable step', recipe([step('build', 'end'), step('unused', 'end')])],
     ['cycle without exit', recipe([step('build', 'review'), step('review', 'build')])],
     ['unguarded person', recipe([step('build', 'end', { role: 'person' })])],
+    ['agent asks for approval', recipe([step('build', 'end', { asks: 'Accept?' })])],
+    [
+      'unconditional person exit',
+      recipe([step('build', 'end', { role: 'person', asks: 'Accept?' })])
+    ],
     [
       'ambiguous unconditional branch',
       recipe([step('build', 'end', { next: [{ to: 'build' }, { to: 'end', when: 'clean' }] })])

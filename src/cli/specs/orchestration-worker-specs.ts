@@ -39,7 +39,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     ],
     identityFlagRoles: { from: 'caller', terminal: 'target' },
     notes: [
-      '--factory-workflow <id> compiles .orca/factory/workflows/<id>.json and its role pages from the caller directory into the --spec or --spec-file. It starts a coordinator using existing orchestration; conditions and human gates are agent-coordinated. Requires a new inline task, not --task or --retry-request. Files are read on this machine, as with --spec-file.',
+      '--factory-workflow <id> compiles .orca/factory/workflows/<id>.json and its role pages from the caller directory into --spec or --spec-file; the resolved caller-side source path is printed on stderr and recorded in the brief, including across --on/--worktree/--repo. Repeat the flag and identical input for --retry-request; changed compiled input is refused as request_mismatch. For --task/--retry-of, omit workflow/spec flags to reuse the existing Task brief. Conditions and human gates are agent-coordinated.',
       "--item <n> (from a bot's own chat) links the worker to that item and moves your own item to In progress, unless it still asks your owner a question (it stays Needs you); another bot's item keeps its status. It can't be combined with --on. Link every worker you start for an item, reviewers included.",
       '--for <message id> links the worker to a question you took and are starting it to answer. The start never fails on it: the receipt says when the question could not be linked, and why.',
       'With --spec and no bound Run, a coordinator gets a new Run bound to it, named after the Task title; the receipt names the Run it created or joined.',
