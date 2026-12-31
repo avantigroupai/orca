@@ -19,6 +19,11 @@ export type HandlerGroup = {
 }
 
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
+  {
+    name: 'warnings',
+    keys: ['warnings init', 'warnings check', 'warnings status'],
+    load: async () => (await import('../warnings/warning-handlers.js')).WARNING_HANDLERS
+  },
   JIRA_HANDLER_GROUP,
   LINEAR_HANDLER_GROUP,
   REFERENCE_HANDLER_GROUP,

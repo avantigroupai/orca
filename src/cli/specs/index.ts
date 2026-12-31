@@ -52,8 +52,10 @@ import { PLUGIN_INSTALL_COMMAND_SPECS } from './plugin-install'
 import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
 import { MCP_COMMAND_SPECS } from './mcp'
 import { WINDOW_COMMAND_SPECS } from './window'
+import { WARNING_COMMAND_SPECS } from './warnings'
 
 export const COMMAND_SPECS: CommandSpec[] = [
+  ...WARNING_COMMAND_SPECS,
   ...CORE_COMMAND_SPECS,
   ...REFERENCE_COMMAND_SPECS,
   ...ARTIFACT_COMMAND_SPECS,

@@ -26,6 +26,8 @@ import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrom
 import { OrchestrationHostWorkerSettings } from './OrchestrationHostWorkerSettings'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { WorkflowWarningPanel } from './WorkflowWarningPanel'
+import { getWorkflowWarningDescription, getWorkflowWarningTitle } from './workflow-warning-copy'
 
 const EXAMPLE_ICONS = {
   handoff: ArrowRightLeft,
@@ -156,6 +158,15 @@ export function OrchestrationPane({
             updateSettings={updateSettings}
           />
         ) : null}
+      </SettingsGroup>
+
+      <SettingsGroup
+        title={getWorkflowWarningTitle(t)}
+        description={getWorkflowWarningDescription(t)}
+      >
+        <div className="py-4">
+          <WorkflowWarningPanel />
+        </div>
       </SettingsGroup>
 
       {/* COMPAT(wsl-bridge): removed when WSL runs as an orcad host. */}

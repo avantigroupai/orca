@@ -3470,6 +3470,36 @@
     "openIn": {
       "labelRequired": "Enter a menu label to save this app.",
       "commandRequired": "Enter a terminal command to save this app."
+    },
+    "orchestration": {
+      "workflowWarnings": {
+        "previewNote": "This previews the evaluator. orca warnings status reads .orca/workflow-warnings.json in the workspace. A blank cost or token field means that number is unknown.",
+        "scope": "Which limits to preview",
+        "scopeDefaults": "Defaults",
+        "scopeWorkflow": "Workflow review",
+        "scopeRun": "Run run_preview",
+        "elapsed": "Elapsed minutes",
+        "cost": "Cost USD",
+        "tokens": "Tokens",
+        "statusLabel": "Warning status",
+        "stateWarning": "Warning",
+        "stateClear": "Clear",
+        "keepsGoing": "The run keeps going. These warnings do not stop it.",
+        "workflow": "Workflow",
+        "defaults": "Defaults",
+        "run": "Run",
+        "noRun": "None",
+        "limits": "Limits",
+        "noneCrossed": "No threshold has been crossed.",
+        "title": "Workflow time and cost warnings",
+        "description": "Warn when a declared workflow or run crosses a time, cost, or token limit. The warning does not stop the run.",
+        "keyword": {
+          "minutes": "minutes",
+          "budget": "budget",
+          "cost": "cost",
+          "tokens": "tokens"
+        }
+      }
     }
   },
   "menu": {
