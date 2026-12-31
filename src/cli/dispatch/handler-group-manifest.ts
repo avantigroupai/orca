@@ -19,6 +19,11 @@ export type HandlerGroup = {
 }
 
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
+  {
+    name: 'factory',
+    keys: ['factory init', 'factory check', 'factory brief'],
+    load: async () => (await import('../factory/factory-handlers.js')).FACTORY_HANDLERS
+  },
   JIRA_HANDLER_GROUP,
   LINEAR_HANDLER_GROUP,
   REFERENCE_HANDLER_GROUP,

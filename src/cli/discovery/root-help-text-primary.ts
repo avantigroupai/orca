@@ -13,6 +13,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '',
   'Agent Discovery:',
   '  agent-context             Print the machine-readable command schema for agents',
+  '  factory init|check|brief   Bootstrap and validate repository workflow recipes',
   '',
   'References:',
   "  reference list            List a workspace's linked reviews and issues",

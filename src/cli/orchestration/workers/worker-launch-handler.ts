@@ -32,10 +32,20 @@ import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { resolveRecipientReference } from '../../tab-reference/copied-tab-reference'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
+import { readFactoryBrief } from '../../factory/factory-brief'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
     const { flags, client, cwd, json } = ctx
+    const workflow = getPresentNonBlankStringFlag(flags, 'factory-workflow')
+    if (workflow && (flags.has('task') || flags.has('retry-request') || flags.has('retry-of'))) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        '--factory-workflow needs a new --spec or --spec-file; retries replay the original compiled brief.'
+      )
+    }
+    const rawSpec = await readTextOrFileFlag(flags, cwd, 'spec', Boolean(workflow))
+    const spec = workflow ? await readFactoryBrief(cwd, workflow, rawSpec ?? '') : rawSpec
     // Read first, while the starting turn still runs, so a later turn this start wakes is told where
     // it came from.
     const wakeNote = await readWorkerStartWakeNote(client)
@@ -57,7 +67,6 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
       }
     }
     const task = getPresentNonBlankStringFlag(flags, 'task')
-    const spec = await readTextOrFileFlag(flags, cwd, 'spec', false)
     const taskTitle = getOptionalStringFlag(flags, 'task-title')
     const deps = getPresentNonBlankStringFlag(flags, 'deps')
     // An empty --parent must fail: a dropped parent silently starts a root worker.
