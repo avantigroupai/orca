@@ -44,7 +44,8 @@ const before = {
   agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: 4,
   orchestrationWorkerAutoReleaseEnabled: true,
-  orchestrationCoordinatorApprovalsEnabled: false
+  orchestrationCoordinatorApprovalsEnabled: false,
+  crossProviderFallbackChain: []
 }
 const after = {
   terminalScopeHistoryByWorktree: false,
@@ -52,7 +53,8 @@ const after = {
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
   orchestrationWorkerAutoReleaseEnabled: false,
-  orchestrationCoordinatorApprovalsEnabled: true
+  orchestrationCoordinatorApprovalsEnabled: true,
+  crossProviderFallbackChain: ['claude', 'grok', 'codex', 'antigravity']
 }
 const paired = { kind: 'runtime-paired', grants: [] } as const
 const person = [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
